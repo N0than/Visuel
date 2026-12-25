@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FLIP 7 — Tableau des scores</title>
+<meta name="claude:search" content="Tableau des scores pour le jeu de cartes Flip 7. On saisit les points de chaque joueur manche par manche, avec calculateur de cartes, classement, historique modifiable et écran de victoire à 200 points. Interface mobile sombre, bleu nuit, jaune et rose. Compteur de points, feuille de scores.">
+<meta name="description" content="Compteur de points pour le jeu de cartes Flip 7.">
+<meta name="theme-color" content="#111827">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flip 7">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Cpath d='M18 14h30l-15 38H22l12-28H18z' fill='%23FB7185'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --fond: #111827;
+  --panneau: #1E293B;
+  --bouton: #334155;
+  --champ: #202B3C;
+  --bordure: #475569;
+  --jaune: #FACC15;
+  --rose: #FB7185;
+  --texte: #FFFFFF;
+  --texte-2: #94A3B8;
+  --vert: #4ADE80;
+  --bust: #7F1D1D;
+  --victoire: #403718;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+           max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  background: var(--fond);
+  color: var(--texte);
+  font: 16px/1.35 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, p { margin: 0; }
+h2 { font-size: 18px; font-weight: 700; }
+h2:focus { outline: none; }
+
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 14px 12px;
+  border: 1px solid var(--panneau);
+  border-radius: 20px;
+}
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.panneau { background: var(--panneau); border-radius: 12px; padding: 4px 12px; }
+.info { font-size: 12px; color: var(--texte-2); }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* En-tête */
+header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 16px;
+}
+.logo {
+  font-size: 42px; font-weight: 950; font-style: italic; letter-spacing: -3px;
+  line-height: 1; color: var(--jaune); white-space: nowrap;
+}
+.logo span { color: var(--rose); }
+.sous-titre {
+  margin-top: 4px; font-size: 12px; font-weight: 600; letter-spacing: 1px;
+  color: var(--texte-2); text-transform: uppercase;
+}
+.badge {
+  flex: none; padding: 8px 12px; border-radius: 9px;
+  background: var(--jaune); color: var(--fond); font-size: 14px; font-weight: 900;
+}
+
+/* Boutons et champs */
+button {
+  min-height: 44px; padding: 10px 12px; border: 0; border-radius: 9px;
+  background: var(--bouton); color: var(--texte);
+  font: 700 15px/1.2 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background-color .15s, color .15s, opacity .15s, transform .15s;
+}
+button:active:not(:disabled) { transform: scale(.96); }
+button:disabled { opacity: .4; cursor: not-allowed; }
+.large { width: 100%; min-height: 48px; font-size: 16px; }
+.principal { background: var(--jaune); color: var(--fond); }
+.danger { background: var(--bust); color: var(--texte); }
+.carre { flex: none; width: 44px; padding: 0; font-size: 18px; }
+input {
+  height: 44px; border: 1px solid var(--bordure); border-radius: 9px;
+  background: var(--champ); color: var(--texte); font: inherit;
+  transition: border-color .15s; appearance: none; -webkit-appearance: none;
+}
+input::placeholder { color: var(--texte-2); opacity: 1; }
+input:focus { border-color: var(--jaune); }
+:focus-visible { outline: 2px solid var(--jaune); outline-offset: 2px; }
+
+/* Configuration */
+.config-ligne { display: flex; gap: 8px; }
+.config-ligne input { flex: 1; padding: 0 12px; font-weight: 700; }
+
+/* Saisie */
+.ligne { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.joueur + .joueur, .rang + .rang { border-top: 1px solid var(--bouton); }
+.identite { flex: 1; }
+.nom { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score {
+  flex: none; width: 78px; padding: 0 4px; text-align: center;
+  font-size: 21px; font-weight: 700;
+}
+.carre[aria-expanded="true"] { background: var(--jaune); }
+
+/* Calculateur */
+.calc {
+  display: grid; gap: 8px; margin-bottom: 12px; padding: 12px;
+  background: var(--fond); border-radius: 12px; animation: apparait .2s ease-out;
+}
+.calc-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cartes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.bonus { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.cartes button { padding: 0; font-size: 16px; }
+.cartes button[aria-pressed="true"] { background: var(--jaune); color: var(--fond); }
+.calc-score { color: var(--jaune); font-size: 32px; font-weight: 900; line-height: 1.1; text-align: center; }
+.flip7 { color: var(--vert); font-size: 14px; font-weight: 700; text-align: center; }
+@keyframes apparait { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Classement */
+.rang { padding: 8px 0 10px; background: var(--panneau); }
+.rang-ligne { display: flex; align-items: center; gap: 8px; }
+.position { flex: none; min-width: 26px; color: var(--texte-2); font-weight: 700; }
+.rang .nom { flex: 1; }
+.total { flex: none; color: var(--jaune); font-size: 25px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.barre { height: 5px; margin-top: 4px; border-radius: 5px; background: var(--bordure); overflow: hidden; }
+.barre i { display: block; width: 0; height: 100%; border-radius: 5px; background: var(--jaune); transition: width .25s ease-out; }
+
+/* Historique */
+.defile { overflow-x: auto; padding: 0; background: var(--panneau); }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 8px; text-align: center; border-bottom: 1px solid var(--bouton); background: var(--panneau); }
+thead th { height: 40px; font-size: 12px; color: var(--texte-2); }
+thead th span { display: block; max-width: 84px; margin: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tr > :first-child { position: sticky; left: 0; }
+tr > :last-child { position: sticky; right: 0; width: 52px; padding: 2px 4px; }
+tfoot th, tfoot td { height: 44px; border: 0; color: var(--jaune); font-weight: 900; font-size: 16px; }
+tfoot th { font-size: 14px; }
+.en-edition th, .en-edition td { background: var(--victoire); }
+
+/* Victoire */
+.victoire {
+  justify-items: center; gap: 2px; padding: 16px; border-radius: 12px;
+  background: var(--victoire); text-align: center; animation: apparait .25s ease-out;
+}
+.coupe { font-size: 56px; line-height: 1.15; }
+.victoire h2 { font-size: 24px; overflow-wrap: anywhere; }
+.victoire .points { color: var(--jaune); font-size: 42px; font-weight: 900; line-height: 1.1; }
+.confettis { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
+.confettis i { position: absolute; top: -20px; width: 8px; height: 13px; border-radius: 2px; }
+
+/* Nouvelle partie */
+.confirme { display: grid; gap: 12px; padding: 14px 12px; text-align: center; }
+.confirme div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@media (max-width: 359px) {
+  .ligne { gap: 6px; }
+  .panneau:not(.defile) { padding-inline: 8px; }
+  .calc { padding: 8px; }
+  .cartes { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1 class="logo" aria-label="Flip 7">FLIP <span>7</span></h1>
+      <p class="sous-titre">Tableau des scores</p>
+    </div>
+    <div class="badge">200 PTS</div>
+  </header>
+
+  <main>
+    <section id="config" aria-labelledby="titre-config" hidden></section>
+    <section id="victoire" class="victoire" aria-label="Fin de la partie" hidden></section>
+    <section id="saisie" aria-labelledby="titre-saisie" hidden></section>
+    <section id="classement" aria-labelledby="titre-classement" hidden>
+      <h2 id="titre-classement" tabindex="-1">Classement général</h2>
+      <div id="rangs" class="panneau" role="list"></div>
+    </section>
+    <section id="historique" aria-labelledby="titre-historique" hidden></section>
+    <section id="nouvelle" aria-label="Nouvelle partie" hidden></section>
+  </main>
+  <p id="annonce" class="sr" role="status"></p>
+</div>
+
+<script>
+{
+'use strict';
+
+/* =====================================================================
+   1. LOGIQUE MÉTIER — fonctions pures, sans accès à la page
+   ===================================================================== */
+const OBJECTIF = 200;
+const BONUS_FLIP7 = 15;
+const MAX_CARTES = 7;
+const MIN_JOUEURS = 2;
+const CARTES = Array.from({ length: 13 }, (_, i) => i);
+const BONUS = ['+2', '+4', '+6', '+8', '+10', '×2'];
+
+/** Un score en cours de saisie est un texte : '' = pas encore renseigné. */
+const saisieAutorisee = texte => /^\d{0,3}$/.test(texte);
+const scoreValide = texte => /^\d{1,3}$/.test(texte ?? '');
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+function calculerCartes(cartes, bonus) {
+  const somme = cartes.reduce((a, b) => a + b, 0);
+  const fixes = bonus.filter(b => b !== '×2').reduce((a, b) => a + Number(b), 0);
+  const flip7 = cartes.length === MAX_CARTES;
+  return {
+    flip7,
+    score: somme * (bonus.includes('×2') ? 2 : 1) + fixes + (flip7 ? BONUS_FLIP7 : 0),
+  };
+}
+
+const totalJoueur = (id, manches) => manches.reduce((t, m) => t + m[id], 0);
+
+/** Classement décroissant ; les ex æquo partagent la même position (1, 1, 3…). */
+function classer(joueurs, manches) {
+  const liste = joueurs
+    .map(j => ({ ...j, total: totalJoueur(j.id, manches) }))
+    .sort((a, b) => b.total - a.total);
+  return liste.map(j => ({ ...j, position: 1 + liste.filter(x => x.total > j.total).length }));
+}
+
+/** Liste des vainqueurs, vide tant que personne n'a atteint l'objectif. */
+function vainqueurs(joueurs, manches) {
+  const rangs = classer(joueurs, manches);
+  return rangs[0].total >= OBJECTIF ? rangs.filter(j => j.position === 1) : [];
+}
+
+function nomParDefaut(joueurs) {
+  let n = 1;
+  while (joueurs.some(j => j.nom.trim() === `Joueur ${n}`)) n++;
+  return `Joueur ${n}`;
+}
+
+/* =====================================================================
+   2. ÉTAT ET SAUVEGARDE
+   Totaux, numéro de manche et victoire sont toujours déduits des manches :
+   ils ne peuvent donc jamais se contredire.
+   ===================================================================== */
+const CLE = 'flip7-scores-v1';
+
+const etatInitial = () => ({
+  enCours: false,                                   // false = écran de configuration
+  joueurs: [1, 2, 3].map(n => ({ id: `j${n}`, nom: `Joueur ${n}` })),
+  manches: [],                                      // [{ j1: 42, j2: 35, … }, …]
+  brouillon: {},                                    // saisie de la manche en cours
+  correction: null,                                 // { index, brouillon } pendant une correction
+});
+
+function charger() {
+  try {
+    const e = JSON.parse(localStorage.getItem(CLE));
+    return etatCoherent(e) ? e : etatInitial();
+  } catch {
+    return etatInitial();
+  }
+}
+
+function etatCoherent(e) {
+  const objet = o => o !== null && typeof o === 'object';
+  const brouillonOk = b => objet(b) && Object.values(b).every(v => typeof v === 'string' && saisieAutorisee(v));
+  return objet(e)
+    && Array.isArray(e.joueurs) && e.joueurs.length >= MIN_JOUEURS
+    && e.joueurs.every(j => objet(j) && /^j\d+$/.test(j.id) && typeof j.nom === 'string')
+    && Array.isArray(e.manches)
+    && e.manches.every(m => objet(m) && e.joueurs.every(j => Number.isInteger(m[j.id]) && m[j.id] >= 0))
+    && brouillonOk(e.brouillon)
+    && (e.correction === null
+      || (objet(e.correction) && e.manches[e.correction.index] && brouillonOk(e.correction.brouillon)));
+}
+
+function sauvegarder() {
+  try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch { /* on continue en mémoire */ }
+}
+
+let etat = charger();
+
+/* État d'affichage, non sauvegardé */
+let calcOuvert = null;        // id du joueur dont le calculateur est ouvert
+let selections = {};          // cartes cochées par joueur pour la manche affichée
+let confirmation = false;     // confirmation « Nouvelle partie » visible
+let derniereValidation = -Infinity;
+
+const brouillonActif = () => (etat.correction ?? etat).brouillon;
+const saisieComplete = () => etat.joueurs.every(j => scoreValide(brouillonActif()[j.id]));
+const selection = id => (selections[id] ??= { cartes: [], bonus: [] });
+function fermerCalculateurs() { calcOuvert = null; selections = {}; }
+
+/* =====================================================================
+   3. RENDU
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const mouvementReduit = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const annoncer = texte => { $('annonce').textContent = texte; };
+
+function rendre() {
+  const jeu = etat.enCours;
+  const gagnants = jeu ? vainqueurs(etat.joueurs, etat.manches) : [];
+  const fini = gagnants.length > 0;
+
+  $('config').hidden = jeu;
+  $('victoire').hidden = !fini || !!etat.correction;
+  $('saisie').hidden = !jeu || (fini && !etat.correction);
+  $('classement').hidden = !jeu;
+  $('historique').hidden = !jeu || !etat.manches.length;
+  $('nouvelle').hidden = !jeu;
+
+  if (!jeu) { rendreConfig(); return; }
+  if (!$('victoire').hidden) rendreVictoire(gagnants);
+  if (!$('saisie').hidden) rendreSaisie();
+  rendreClassement();
+  rendreHistorique();
+  rendreNouvelle();
+}
+
+function rendreConfig() {
+  const mini = etat.joueurs.length <= MIN_JOUEURS;
+  $('config').innerHTML = `
+    <h2 id="titre-config" tabindex="-1">Les joueurs</h2>
+    ${etat.joueurs.map((j, i) => `
+      <div class="config-ligne">
+        <input id="nom-${j.id}" data-nom="${j.id}" value="${esc(j.nom)}" maxlength="24" placeholder="Prénom"
+          autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-label="Prénom du joueur ${i + 1}">
+        <button class="carre" data-action="supprimer" data-id="${j.id}" ${mini ? 'disabled' : ''}
+          aria-label="Supprimer le joueur ${i + 1}">×</button>
+      </div>`).join('')}
+    <button class="large" data-action="ajouter">+ Ajouter un joueur</button>
+    <button class="large principal" data-action="commencer">Commencer la partie</button>`;
+}
+
+function rendreSaisie() {
+  const corr = etat.correction;
+  const brouillon = brouillonActif();
+  $('saisie').innerHTML = `
+    <div>
+      <h2 id="titre-saisie" tabindex="-1">${corr ? `Modifier la manche ${corr.index + 1}` : `Manche ${etat.manches.length + 1}`}</h2>
+      <p class="info">Saisissez directement les points obtenus.</p>
+    </div>
+    <div class="panneau">
+      ${etat.joueurs.map(j => {
+        const nom = esc(j.nom), ouvert = calcOuvert === j.id;
+        return `
+        <div class="joueur">
+          <div class="ligne">
+            <div class="identite">
+              <div class="nom" title="${nom}">${nom}</div>
+              <div class="info">Total : ${pluriel(totalJoueur(j.id, etat.manches), 'pt')}</div>
+            </div>
+            <input class="score" id="score-${j.id}" data-score="${j.id}" value="${brouillon[j.id] ?? ''}" type="text"
+              inputmode="numeric" pattern="[0-9]*" placeholder="–" autocomplete="off" enterkeyhint="next"
+              aria-label="Score de ${nom} pour cette manche">
+            <button class="carre danger" data-action="zero" data-id="${j.id}" aria-label="Zéro point pour ${nom}">0</button>
+            <button class="carre" id="ouvrir-${j.id}" data-action="calculateur" data-id="${j.id}"
+              aria-expanded="${ouvert}" aria-label="Calculateur de cartes de ${nom}">🃏</button>
+          </div>
+          ${ouvert ? htmlCalculateur(j) : ''}
+        </div>`;
+      }).join('')}
+    </div>
+    <button class="large principal" id="valider" data-action="valider">${corr ? 'Enregistrer la correction' : 'Valider la manche ✓'}</button>
+    ${corr ? '<button class="large" data-action="annuler-correction">Annuler la correction</button>' : ''}`;
+  majValidation();
+  if (calcOuvert) majCalculateur();
+}
+
+const majValidation = () => { $('valider').disabled = !saisieComplete(); };
+
+const htmlCalculateur = j => `
+  <div class="calc" id="calc" role="group" aria-label="Calculateur de cartes de ${esc(j.nom)}">
+    <div class="calc-tete"><strong>Cartes</strong><span class="info" id="calc-compteur"></span></div>
+    <div class="cartes">${CARTES.map(c => `<button data-action="carte" data-valeur="${c}" aria-label="Carte ${c}">${c}</button>`).join('')}</div>
+    <strong>Bonus</strong>
+    <div class="cartes bonus">${BONUS.map(b => `<button data-action="bonus" data-valeur="${b}" aria-label="Bonus ${b}">${b}</button>`).join('')}</div>
+    <div class="flip7" id="calc-flip7" role="status"></div>
+    <div class="calc-score" id="calc-score" aria-live="polite"></div>
+    <button class="large principal" id="calc-reporter" data-action="reporter"></button>
+  </div>`;
+
+/** Met à jour le calculateur sans le reconstruire : le focus et l'animation sont préservés. */
+function majCalculateur() {
+  const { cartes, bonus } = selection(calcOuvert);
+  const { score, flip7 } = calculerCartes(cartes, bonus);
+  for (const b of $('calc').querySelectorAll('[data-valeur]')) {
+    const actif = b.dataset.action === 'carte'
+      ? cartes.includes(Number(b.dataset.valeur)) : bonus.includes(b.dataset.valeur);
+    b.setAttribute('aria-pressed', actif);
+    b.disabled = b.dataset.action === 'carte' && !actif && cartes.length >= MAX_CARTES;
+  }
+  $('calc-compteur').textContent = `Cartes : ${cartes.length}/${MAX_CARTES}`;
+  $('calc-flip7').textContent = flip7 ? `🎉 Flip 7 ! Bonus +${BONUS_FLIP7} points` : '';
+  $('calc-score').textContent = score;
+  $('calc-reporter').textContent = `Reporter ${pluriel(score, 'point')}`;
+}
+
+/** Les lignes sont conservées d'un rendu à l'autre pour animer barres et changements de place. */
+function rendreClassement() {
+  const boite = $('rangs');
+  const existantes = new Map([...boite.children].map(el => [el.dataset.id, el]));
+  const avant = new Map([...existantes].map(([id, el]) => [id, el.getBoundingClientRect().top - boite.getBoundingClientRect().top]));
+  const rangs = classer(etat.joueurs, etat.manches);
+
+  const lignes = rangs.map(j => {
+    let el = existantes.get(j.id);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'rang';
+      el.dataset.id = j.id;
+      el.setAttribute('role', 'listitem');
+      el.innerHTML = `<div class="rang-ligne"><span class="position"></span><span class="nom"></span><span class="total"></span></div>
+        <div class="barre" aria-hidden="true"><i></i></div>`;
+    }
+    const premier = j.position === 1 && j.total > 0;
+    const position = el.querySelector('.position');
+    position.innerHTML = premier ? '<span aria-hidden="true">👑</span><span class="sr">Premier</span>' : `${j.position}.`;
+    el.querySelector('.nom').textContent = j.nom;
+    el.querySelector('.nom').title = j.nom;
+    el.querySelector('.total').textContent = j.total;
+    return el;
+  });
+  // Ne toucher au DOM que si l'ordre change, sinon la transition des barres serait coupée.
+  if (lignes.length !== boite.children.length || lignes.some((el, i) => boite.children[i] !== el)) {
+    boite.replaceChildren(...lignes);
+  }
+  boite.getBoundingClientRect();   // fixe la largeur de départ des barres avant la transition
+  rangs.forEach((j, i) => {
+    lignes[i].querySelector('i').style.width = `${Math.min(100, j.total / OBJECTIF * 100)}%`;
+    const ecart = avant.has(j.id)
+      ? avant.get(j.id) - (lignes[i].getBoundingClientRect().top - boite.getBoundingClientRect().top) : 0;
+    if (Math.abs(ecart) > 1 && !mouvementReduit()) {
+      lignes[i].animate([{ transform: `translateY(${ecart}px)` }, { transform: 'none' }], { duration: 250, easing: 'ease-out' });
+    }
+  });
+}
+
+function rendreHistorique() {
+  const gauche = $('historique').querySelector('.defile')?.scrollLeft ?? 0;
+  $('historique').innerHTML = `
+    <h2 id="titre-historique">Historique des manches</h2>
+    <div class="panneau defile" tabindex="0" role="region" aria-labelledby="titre-historique">
+      <table>
+        <thead><tr><th scope="col">Manche</th>
+          ${etat.joueurs.map(j => `<th scope="col"><span title="${esc(j.nom)}">${esc(j.nom)}</span></th>`).join('')}
+          <th scope="col"><span class="sr">Modifier</span></th></tr></thead>
+        <tbody>${etat.manches.map((m, i) => `
+          <tr class="${etat.correction?.index === i ? 'en-edition' : ''}"><th scope="row">${i + 1}</th>
+            ${etat.joueurs.map(j => `<td>${m[j.id]}</td>`).join('')}
+            <td><button class="carre" data-action="corriger" data-index="${i}" aria-label="Modifier la manche ${i + 1}">✎</button></td></tr>`).join('')}
+        </tbody>
+        <tfoot><tr><th scope="row">Total</th>
+          ${etat.joueurs.map(j => `<td>${totalJoueur(j.id, etat.manches)}</td>`).join('')}<td></td></tr></tfoot>
+      </table>
+    </div>`;
+  $('historique').querySelector('.defile').scrollLeft = gauche;
+}
+
+function rendreVictoire(gagnants) {
+  const noms = new Intl.ListFormat('fr', { type: 'conjunction' }).format(gagnants.map(j => j.nom));
+  $('victoire').innerHTML = `
+    <div class="coupe" aria-hidden="true">🏆</div>
+    <h2 id="titre-victoire" tabindex="-1">${esc(noms)}</h2>
+    <div class="points">${gagnants[0].total}</div>
+    <strong>${gagnants.length > 1 ? 'Victoire ex æquo !' : 'Victoire !'}</strong>`;
+}
+
+function rendreNouvelle() {
+  $('nouvelle').innerHTML = confirmation ? `
+    <div class="panneau confirme" role="group" aria-labelledby="question">
+      <strong id="question">Effacer tous les scores et commencer une nouvelle partie ?</strong>
+      <div>
+        <button class="danger" data-action="recommencer">Oui, recommencer</button>
+        <button id="non" data-action="garder">Annuler</button>
+      </div>
+    </div>` : '<button class="large" id="nouvelle-partie" data-action="nouvelle">Nouvelle partie</button>';
+}
+
+function lancerConfettis() {
+  if (mouvementReduit()) return;
+  const boite = document.createElement('div');
+  boite.className = 'confettis';
+  boite.setAttribute('aria-hidden', 'true');
+  const couleurs = ['#FACC15', '#FB7185', '#4ADE80', '#FFFFFF'];
+  for (let i = 0; i < 45; i++) {
+    const p = document.createElement('i');
+    p.style.left = `${Math.random() * 100}%`;
+    p.style.background = couleurs[i % couleurs.length];
+    boite.append(p);
+    p.animate([
+      { transform: 'none', opacity: 1 },
+      { opacity: 1, offset: .7 },
+      { transform: `translate(${Math.random() * 120 - 60}px, ${innerHeight * .9}px) rotate(${Math.random() * 900 - 450}deg)`, opacity: 0 },
+    ], { duration: 1500 + Math.random() * 1000, delay: Math.random() * 400, easing: 'ease-in', fill: 'both' });
+  }
+  document.body.append(boite);
+  setTimeout(() => boite.remove(), 3000);
+}
+
+const focaliser = id => $(id)?.focus({ preventScroll: true });
+function montrer(id, bloc = 'nearest') {
+  $(id)?.scrollIntoView({ behavior: mouvementReduit() ? 'auto' : 'smooth', block: bloc });
+}
+
+/* =====================================================================
+   4. ACTIONS
+   ===================================================================== */
+const actions = {
+  /* Configuration */
+  ajouter() {
+    const id = `j${1 + Math.max(...etat.joueurs.map(j => Number(j.id.slice(1))))}`;
+    etat.joueurs.push({ id, nom: nomParDefaut(etat.joueurs) });
+    rendre();
+    $(`nom-${id}`).focus();
+  },
+  supprimer({ id }) {
+    if (etat.joueurs.length <= MIN_JOUEURS) return;
+    etat.joueurs = etat.joueurs.filter(j => j.id !== id);
+    rendre();
+    focaliser('titre-config');
+  },
+  commencer() {
+    for (const j of etat.joueurs) j.nom = j.nom.trim() || nomParDefaut(etat.joueurs);
+    Object.assign(etat, { enCours: true, manches: [], brouillon: {}, correction: null });
+    fermerCalculateurs();
+    $('rangs').replaceChildren();
+    rendre();
+    scrollTo(0, 0);
+    focaliser('titre-saisie');
+  },
+
+  /* Saisie */
+  zero({ id }) {
+    brouillonActif()[id] = '0';
+    $(`score-${id}`).value = '0';
+    majValidation();
+  },
+  valider() {
+    // Un double appui ne doit ni valider deux fois, ni valider la manche en cours après une correction.
+    if (!saisieComplete() || performance.now() - derniereValidation < 500) return;
+    derniereValidation = performance.now();
+
+    const cle = () => vainqueurs(etat.joueurs, etat.manches).map(j => j.id).sort().join();
+    const avant = cle();
+    const brouillon = brouillonActif();
+    const manche = Object.fromEntries(etat.joueurs.map(j => [j.id, Number(brouillon[j.id])]));
+    const corr = etat.correction;
+    if (corr) {
+      etat.manches[corr.index] = manche;
+      etat.correction = null;          // etat.brouillon, resté intact, redevient la saisie active
+    } else {
+      etat.manches.push(manche);
+      etat.brouillon = {};
+    }
+    fermerCalculateurs();
+    rendre();
+
+    const apres = cle();
+    annoncer(corr ? `Manche ${corr.index + 1} corrigée.` : `Manche ${etat.manches.length} enregistrée.`);
+    if (apres) {
+      focaliser('titre-victoire');
+      scrollTo({ top: 0, behavior: mouvementReduit() ? 'auto' : 'smooth' });
+      if (apres !== avant) lancerConfettis();
+    } else {
+      focaliser('titre-saisie');
+    }
+  },
+
+  /* Calculateur */
+  calculateur({ id }) {
+    calcOuvert = calcOuvert === id ? null : id;
+    rendreSaisie();
+    focaliser(`ouvrir-${id}`);
+    if (calcOuvert) montrer('calc');
+  },
+  carte({ valeur }) {
+    const s = selection(calcOuvert), c = Number(valeur);
+    if (s.cartes.includes(c)) s.cartes = s.cartes.filter(x => x !== c);
+    else if (s.cartes.length < MAX_CARTES) s.cartes.push(c);
+    majCalculateur();
+  },
+  bonus({ valeur }) {
+    const s = selection(calcOuvert);
+    s.bonus = s.bonus.includes(valeur) ? s.bonus.filter(x => x !== valeur) : [...s.bonus, valeur];
+    majCalculateur();
+  },
+  reporter() {
+    const id = calcOuvert, { cartes, bonus } = selection(id);
+    brouillonActif()[id] = String(calculerCartes(cartes, bonus).score);
+    calcOuvert = null;
+    rendreSaisie();
+    focaliser(`ouvrir-${id}`);
+  },
+
+  /* Correction */
+  corriger({ index }) {
+    const i = Number(index);
+    etat.correction = {
+      index: i,
+      brouillon: Object.fromEntries(etat.joueurs.map(j => [j.id, String(etat.manches[i][j.id])])),
+    };
+    fermerCalculateurs();
+    rendre();
+    focaliser('titre-saisie');
+    scrollTo({ top: 0, behavior: mouvementReduit() ? 'auto' : 'smooth' });
+  },
+  'annuler-correction'() {
+    etat.correction = null;
+    fermerCalculateurs();
+    rendre();
+    focaliser($('saisie').hidden ? 'titre-victoire' : 'titre-saisie');
+  },
+
+  /* Nouvelle partie */
+  nouvelle() { confirmation = true; rendreNouvelle(); focaliser('non'); montrer('nouvelle'); },
+  garder() { confirmation = false; rendreNouvelle(); focaliser('nouvelle-partie'); },
+  recommencer() {
+    confirmation = false;
+    etat = { ...etatInitial(), joueurs: etat.joueurs };
+    fermerCalculateurs();
+    rendre();
+    scrollTo(0, 0);
+    focaliser('titre-config');
+  },
+};
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-action]');
+  if (!b || b.disabled) return;
+  actions[b.dataset.action](b.dataset);
+  sauvegarder();
+});
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.nom) {
+    etat.joueurs.find(j => j.id === el.dataset.nom).nom = el.value;
+  } else if (el.dataset.score) {
+    const brouillon = brouillonActif(), id = el.dataset.score, texte = el.value.trim();
+    // Signe, virgule, lettre ou plus de 3 chiffres : on revient à la valeur précédente.
+    if (saisieAutorisee(texte)) brouillon[id] = texte;
+    if (el.value !== (brouillon[id] ?? '')) el.value = brouillon[id] ?? '';
+    majValidation();
+  }
+  sauvegarder();
+});
+
+document.addEventListener('focusin', e => {
+  const el = e.target;
+  if (el.dataset.score || (el.dataset.nom && /^Joueur \d+$/.test(el.value))) el.select();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (confirmation) actions.garder();
+    else if (calcOuvert) actions.calculateur({ id: calcOuvert });
+    return;
+  }
+  // Entrée : champ suivant, puis bouton principal.
+  if (e.key !== 'Enter' || !e.target.matches('input') || e.isComposing) return;
+  e.preventDefault();
+  const section = e.target.closest('section');
+  const champs = [...section.querySelectorAll('input')];
+  (champs[champs.indexOf(e.target) + 1] ?? section.querySelector('.large.principal:not(#calc-reporter)')).focus();
+});
+
+rendre();
+}
+</script>
+</body>
+</html>
