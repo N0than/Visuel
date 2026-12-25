@@ -1,0 +1,6 @@
+# Fichiers générés par le contrôle du widget
+*.svg
+kept/
+start.js
+index.html
+preview.json

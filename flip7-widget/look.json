@@ -1,0 +1,9 @@
+{"ownLook": true, "level": 3, "use": "personal", "core": "whose turn it is, the score being entered for the round, the round number, each player's total toward 200, the winner; enter points, undo, next player, new game",
+"asked": "dark night blue ground, yellow main color, pink second color, white text, compact, playful, like a modern card game", "theme": true, "build": "pingpong",
+"things": ["number cards", "score sheet", "card table", "bonus cards", "trophy", "crown"],
+"ideas": [
+{"name": "Hand of cards", "body": "flat number cards in a grid, slate, yellow when picked", "holds": "picked cards add up to the big yellow score; bars show totals toward 200", "detail": "no card art, no logo", "own": true, "ground": "#111827 #1E293B #334155 #FACC15 #FB7185, dark twin the same", "type": "default", "rows": "place, name, total in yellow, thin bar to 200", "fit": 5, "calm": false},
+{"name": "Score sheet", "body": "a ruled sheet with one column for each player", "holds": "each line is a round, last line the totals", "detail": "no paper texture", "own": false, "ground": "#1E293B #111827 #FFFFFF, dark twin the same", "type": "rounded", "rows": "round number, then the scores", "fit": 3, "calm": false},
+{"name": "Race to 200", "body": "one lane for each player, a dot at the total", "holds": "place on the lane is the total", "detail": "no figures", "own": false, "ground": "#111827 #FB7185 #FACC15, dark twin the same", "type": "default", "rows": "name over its lane", "fit": 3, "calm": false},
+{"name": "Plain keypad", "body": "white card, ink and gray text, yellow key", "holds": "large score beside the digit keys", "detail": "no picture", "own": false, "ground": "#FFFFFF #111827 #64748B, dark twin #111827 #FFFFFF", "type": "default", "rows": "name and total on one line", "fit": 4, "calm": true}
+]}
